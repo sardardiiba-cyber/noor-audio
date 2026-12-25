@@ -37,3 +37,34 @@ Serve this folder over HTTPS or localhost for service-worker and installable PWA
 2. Connect a secure remote content-management backend if changes must appear for all visitors and devices.
 3. Add the native Android build and system media controls.
 4. Verify hosting and deployment before publishing a public app URL.
+
+## Native Android application
+
+The repository also contains a native Kotlin + Jetpack Compose Android app. The local audio player uses Android's document picker and Media3 playback service. Local audio stays on the device.
+
+### Online content catalog
+
+The native app reads `catalog.json` from GitHub Pages:
+`https://sardardiiba-cyber.github.io/noor-audio/catalog.json`
+
+Edit this file to publish or update online items; a new APK is not required for catalog content changes. The app caches the last successfully fetched catalog on the device. When offline, it can show that cached list, but a not-yet-downloaded audio/PDF file still needs an internet connection.
+
+Example catalog item:
+
+```json
+{
+  "id": "sample-audio-001",
+  "title": "عنوان فایل",
+  "description": "توضیح کوتاه",
+  "category": "سخنرانی",
+  "type": "audio",
+  "url": "https://example.org/media/sample.mp3",
+  "fileName": "sample.mp3"
+}
+```
+
+Allowed `type` values: `audio`, `pdf`, `file`. Use stable unique IDs and public HTTPS file URLs. For PDF entries, use a `.pdf` filename. Do not put private tokens or secret links in this public JSON file.
+
+### Native Android build
+
+GitHub Actions builds a debug APK on pushes to `main`. Open the **Build NOOR Android APK** workflow, select a successful run, and download the `noor-android-debug` artifact. The current download screen tracks Android DownloadManager transfers saved under `Downloads/NOOR`.
