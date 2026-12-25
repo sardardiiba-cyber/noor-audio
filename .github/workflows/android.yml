@@ -14,7 +14,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: noor-android-${{ github.ref }}
+  # Give each commit its own build slot so a stalled older runner
+  # cannot block the latest APK build.
+  group: noor-android-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
