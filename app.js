@@ -218,7 +218,7 @@ function renderSectionManager() {
   root.innerHTML = items.length ? items.map((item,index) => `
     <div class="manager-item" data-section-row="${escapeHtml(item.id)}">
       <div class="manager-order"><button type="button" data-move-section="${escapeHtml(item.id)}" data-direction="-1" aria-label="بالا">↑</button><button type="button" data-move-section="${escapeHtml(item.id)}" data-direction="1" aria-label="پایین">↓</button></div>
-      <div class="manager-main"><strong>${escapeHtml(item.title)}</strong><small>${item.placement === "bottom" ? "پس از کتابخانه صوتی" : "پیش از بخش صوتی"}</small></div>
+      <div class="manager-main"><strong>${escapeHtml(item.title)}</strong><small>${item.placement === "bottom" ? "پس از کتابخانه صوتی" : "پیش از بخش صوتی"} · #section-${escapeHtml(item.id)}</small></div>
       <label class="manager-status"><input type="checkbox" data-toggle-section="${escapeHtml(item.id)}" ${item.visible === false ? "" : "checked"}> نمایش</label>
       <div class="manager-actions"><button type="button" data-edit-section="${escapeHtml(item.id)}">ویرایش</button><button type="button" class="delete-item" data-delete-section="${escapeHtml(item.id)}">حذف</button></div>
     </div>`).join("") : '<div class="empty-manager">هنوز بخش سفارشی نساخته‌اید. از «افزودن بخش» شروع کنید.</div>';
