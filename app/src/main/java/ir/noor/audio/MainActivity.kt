@@ -249,13 +249,14 @@ private fun NoorApp(player: Player) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box {
                                         TextButton(onClick = { speedMenu = true }) { Text("${playbackSpeed}×", color = Gold) }
-                                    DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
-                                        listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
-                                            DropdownMenuItem(text = { Text("${rate}×") }, onClick = {
-                                                playbackSpeed = rate
-                                                player.setPlaybackSpeed(rate)
-                                                speedMenu = false
-                                            })
+                                        DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                                            listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
+                                                DropdownMenuItem(text = { Text("${rate}×") }, onClick = {
+                                                    playbackSpeed = rate
+                                                    player.setPlaybackSpeed(rate)
+                                                    speedMenu = false
+                                                })
+                                            }
                                         }
                                     }
                                     TextButton(onClick = { showSleepTimer = true }) {
@@ -263,8 +264,6 @@ private fun NoorApp(player: Player) {
                                         Text(if (sleepDeadline > 0L) "تایمر فعال" else "تایمر خواب", color = Gold)
                                     }
                                 }
-                            }
-                        }
                         if (showSleepTimer) {
                             AlertDialog(
                                 onDismissRequest = { showSleepTimer = false },
