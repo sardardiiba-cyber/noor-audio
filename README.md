@@ -1,45 +1,39 @@
-# NOOR AUDIO | نور
+# NOOR | نور
 
-A lightweight, installable audio-player web app with a luxury, spiritual and modern visual direction.
+A Persian-first, responsive audio and editorial experience with a restrained, formal visual identity.
 
-## Current status
-- Responsive player interface for mobile and desktop
-- Playlist, search, favourites and playback controls
-- Playback speed, seek bar, 15-second skip, repeat and sleep timer
-- PWA manifest and service worker
-- Audio sources are configured in `tracks.json`, so a future direct HTTPS URL can be added without redesigning the app
+## Current implementation
+- Persian RTL interface with responsive layouts
+- Refined dark / light appearance modes
+- Accent palette and Persian font selection
+- Existing audio player and catalogue area retained
+- Installable PWA foundation
+- In-app administration workspace for non-audio content
+- Custom sections: create, edit, hide/show, reorder and delete
+- Quick-action buttons: create, edit, hide/show, reorder and delete
+- Appearance controls: theme, accent, font and spacing
+- JSON settings export/import for moving the configuration between devices
 
-## Run locally
-Open `index.html` in a modern browser. For PWA installation and service-worker support, serve this folder over HTTPS or localhost.
+## Administration
+Open the **مدیریت** button in the header.
 
-## Add or replace audio
-Edit `tracks.json`. Each track has:
-- `id`: unique identifier
-- `title`: display title
-- `artist`: subtitle / speaker
-- `duration`: optional display duration
-- `src`: direct audio URL or a path inside this repository
-- `cover`: optional cover image URL
+The administration workspace currently stores its configuration in the browser's local storage. This means changes apply to the current browser and device only. Export a backup from the **پشتیبان** tab before clearing browser data or moving to another device.
 
-Example:
-```json
-{
-  "id": "talk-001",
-  "title": "عنوان فایل صوتی",
-  "artist": "نام گوینده",
-  "duration": "",
-  "src": "https://example.com/audio.mp3",
-  "cover": ""
-}
-```
+This is a local customization workspace, not yet a secure multi-user CMS. For public administration across devices, a protected server-side admin account and database/API must be added before launch.
 
-The audio URL must be publicly reachable without an interactive login and should support byte-range requests for reliable seeking. A normal cloud-sharing webpage is usually not a direct audio URL.
+## Custom sections and buttons
+Create sections for biography, writings, teachings, image galleries, announcements or any other editorial content. Each section can be placed above or below the audio area. Audio files and the existing audio catalogue are intentionally not part of this administration release.
 
-## Important
-This repository currently contains the application source. The previously supplied MP3 is not yet committed as a binary asset, so the sample entry is intentionally marked as unavailable until its file or a direct URL is added. No cloud account credentials or private tokens should ever be placed in this repository.
+Quick-action destinations can point to an existing section using its anchor (for example `#section-example`) or to a full HTTPS URL. The section manager shows each generated anchor.
 
-## Roadmap
-1. Add and verify the first audio asset.
-2. Test playback on Android browsers and installed PWA.
-3. Add native Android packaging and lock-screen / notification media controls.
-4. Add a simple remote catalogue workflow so audio metadata and links can be updated without redesigning the app.
+## Audio source configuration
+The audio catalogue remains in `tracks.json`. A future public direct HTTPS audio URL can be supplied there without redesigning the interface. A normal cloud-sharing page is not necessarily a direct media URL.
+
+## Local development
+Serve this folder over HTTPS or localhost for service-worker and installable PWA behavior. Opening `index.html` directly from a file manager may limit browser features.
+
+## Next engineering stages
+1. Test the current interface on real Android devices and different screen sizes.
+2. Connect a secure remote content-management backend if changes must appear for all visitors and devices.
+3. Add the native Android build and system media controls.
+4. Verify hosting and deployment before publishing a public app URL.
