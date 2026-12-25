@@ -227,8 +227,18 @@ private fun NoorApp(player: Player) {
                                     IconButton(onClick = { if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() }) { Icon(Icons.Rounded.SkipPrevious, null, tint = Cream) }
                                     FilledIconButton(onClick = {
                                         if (tracks.isNotEmpty()) {
-                                            if (player.mediaItemCount == 0) { player.setMediaItems(tracks.map { MediaItem.fromUri(it) }, current.coerceAtLeast(0), 0L); player.prepare() }
-                                            if (player.isPlaying) player.pause() else player.play()
+                                            val activeUri = player.currentMediaItem?.localConfiguration?.uri
+                                            val localTrackIsActive = activeUri != null && tracks.contains(activeUri)
+                                            if (!localTrackIsActive) {
+                                                val safeIndex = current.coerceIn(0, tracks.lastIndex)
+                                                player.setMediaItems(tracks.map { MediaItem.fromUri(it) }, safeIndex, 0L)
+                                                player.prepare()
+                                                player.play()
+                                            } else if (player.isPlaying) {
+                                                player.pause()
+                                            } else {
+                                                player.play()
+                                            }
                                         }
                                     }, enabled = tracks.isNotEmpty(), colors = IconButtonDefaults.filledIconButtonColors(containerColor = Gold, contentColor = Forest)) {
                                         Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
