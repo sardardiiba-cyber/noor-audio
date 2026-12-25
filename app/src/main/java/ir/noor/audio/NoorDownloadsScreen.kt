@@ -54,7 +54,9 @@ private data class NoorDownloadEntry(
 private fun readNoorDownloads(context: Context): List<NoorDownloadEntry> {
     val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     val result = mutableListOf<NoorDownloadEntry>()
-    manager.query(DownloadManager.Query()).use { cursor ->
+    val ids = NoorDownloadManager.trackedIds(context)
+    if (ids.isEmpty()) return result
+    manager.query(DownloadManager.Query().setFilterById(*ids.toLongArray())).use { cursor ->
         val idCol = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
         val titleCol = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)
         val statusCol = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
@@ -164,6 +166,7 @@ fun NoorDownloadsScreen() {
                                 }
                                 IconButton(onClick = {
                                     (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.id)
+                                    NoorDownloadManager.forget(context, item.id)
                                     refresh()
                                 }) { Icon(Icons.Rounded.Delete, contentDescription = "حذف دانلود", tint = DownloadCream.copy(alpha = .8f)) }
                             }
