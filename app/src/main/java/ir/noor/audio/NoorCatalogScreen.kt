@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +56,8 @@ private data class NoorCatalogItem(
     val category: String,
     val type: String,
     val url: String,
-    val fileName: String
+    val fileName: String,
+    val content: String
 )
 
 private data class NoorCatalog(
@@ -70,8 +74,9 @@ private fun parseNoorCatalog(raw: String): NoorCatalog {
             val item = array.optJSONObject(index) ?: continue
             val url = item.optString("url").trim()
             val type = item.optString("type", "audio").lowercase()
-            if (!url.startsWith("https://", true)) continue
-            if (type !in setOf("audio", "pdf", "file")) continue
+            val content = item.optString("content").trim()
+            if (type !in setOf("audio", "pdf", "file", "page")) continue
+            if (type == "page") { if (content.isBlank()) continue } else if (!url.startsWith("https://", true)) continue
             val id = item.optString("id").trim()
             val title = item.optString("title").trim()
             if (id.isBlank() || title.isBlank()) continue
@@ -83,7 +88,8 @@ private fun parseNoorCatalog(raw: String): NoorCatalog {
                     category = item.optString("category", "عمومی"),
                     type = type,
                     url = url,
-                    fileName = item.optString("fileName").ifBlank { title + if (type == "pdf") ".pdf" else ".mp3" }
+                    fileName = item.optString("fileName").ifBlank { title + if (type == "pdf") ".pdf" else ".mp3" },
+                    content = content
                 )
             )
         }
@@ -121,6 +127,7 @@ fun NoorCatalogScreen(player: Player) {
         )
     }
     var loading by remember { mutableStateOf(false) }
+    var selectedPage by remember { mutableStateOf<NoorCatalogItem?>(null) }
     var message by remember { mutableStateOf(if (catalog == null) "برای دریافت محتوای تازه، اتصال اینترنت را بررسی کنید." else "نمایش آخرین فهرست ذخیره‌شده") }
 
     fun refreshCatalog() {
@@ -193,11 +200,16 @@ fun NoorCatalogScreen(player: Player) {
                     ) {
                         Column(Modifier.padding(14.dp)) {
                             Text(item.title, color = androidx.compose.ui.graphics.Color(0xFFF2E8D4), style = MaterialTheme.typography.titleMedium)
-                            Text("${item.category} · ${if (item.type == "audio") "صوتی" else if (item.type == "pdf") "PDF" else "فایل"}", color = androidx.compose.ui.graphics.Color(0xFFC9A66B), style = MaterialTheme.typography.labelSmall)
+                            Text("${item.category} · ${when (item.type) { "audio" -> "صوتی"; "pdf" -> "PDF"; "page" -> "صفحه"; else -> "فایل" }}", color = androidx.compose.ui.graphics.Color(0xFFC9A66B), style = MaterialTheme.typography.labelSmall)
                             if (item.description.isNotBlank()) {
                                 Text(item.description, color = androidx.compose.ui.graphics.Color(0xFFF2E8D4).copy(alpha = .72f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                if (item.type == "page") {
+                                    IconButton(onClick = { selectedPage = item }) {
+                                        Icon(Icons.Rounded.MenuBook, contentDescription = "مطالعهٔ صفحه", tint = androidx.compose.ui.graphics.Color(0xFFC9A66B))
+                                    }
+                                }
                                 if (item.type == "audio") {
                                     IconButton(onClick = {
                                         val metadata = MediaMetadata.Builder().setTitle(item.title).build()
@@ -208,7 +220,7 @@ fun NoorCatalogScreen(player: Player) {
                                         Icon(Icons.Rounded.PlayArrow, contentDescription = "پخش آنلاین", tint = androidx.compose.ui.graphics.Color(0xFFC9A66B))
                                     }
                                 }
-                                IconButton(onClick = {
+                                if (item.type != "page") IconButton(onClick = {
                                     val kind = when (item.type) {
                                         "audio" -> NoorDownloadManager.Kind.AUDIO
                                         "pdf" -> NoorDownloadManager.Kind.PDF
@@ -226,5 +238,13 @@ fun NoorCatalogScreen(player: Player) {
                 }
             }
         }
+    }
+    selectedPage?.let { page ->
+        AlertDialog(
+            onDismissRequest = { selectedPage = null },
+            title = { Text(page.title) },
+            text = { Text(page.content) },
+            confirmButton = { TextButton(onClick = { selectedPage = null }) { Text("بستن") } }
+        )
     }
 }
