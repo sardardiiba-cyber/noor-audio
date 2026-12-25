@@ -101,6 +101,8 @@ private fun NoorApp(player: Player) {
     var playbackSpeed by remember { mutableFloatStateOf(preferences.getFloat("playback_speed", 1f)) }
     var shuffleEnabled by remember { mutableStateOf(preferences.getBoolean("shuffle_enabled", false)) }
     var repeatMode by remember { mutableIntStateOf(preferences.getInt("repeat_mode", Player.REPEAT_MODE_OFF)) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var sleepDeadline by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(favorites) {
         preferences.edit().putStringSet("favorite_uris", favorites.toSet()).apply()
@@ -119,6 +121,18 @@ private fun NoorApp(player: Player) {
             .putBoolean("shuffle_enabled", shuffleEnabled)
             .putInt("repeat_mode", repeatMode)
             .apply()
+    }
+
+    // Pause playback when the selected sleep timer expires.
+    LaunchedEffect(sleepDeadline) {
+        if (sleepDeadline > 0L) {
+            val remaining = (sleepDeadline - System.currentTimeMillis()).coerceAtLeast(0L)
+            delay(remaining)
+            if (sleepDeadline > 0L && System.currentTimeMillis() >= sleepDeadline) {
+                player.pause()
+                sleepDeadline = 0L
+            }
+        }
     }
 
     // Persist the selected library and last item across app restarts.
@@ -209,6 +223,7 @@ private fun NoorApp(player: Player) {
                                     IconButton(onClick = { shuffleEnabled = !shuffleEnabled; player.shuffleModeEnabled = shuffleEnabled }) {
                                         Icon(Icons.Rounded.Shuffle, null, tint = if (shuffleEnabled) Gold else Cream)
                                     }
+                                    IconButton(onClick = { player.seekTo((player.currentPosition - 15_000L).coerceAtLeast(0L)) }) { Icon(Icons.Rounded.Replay10, "۱۵ ثانیه عقب", tint = Cream) }
                                     IconButton(onClick = { if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() }) { Icon(Icons.Rounded.SkipPrevious, null, tint = Cream) }
                                     FilledIconButton(onClick = {
                                         if (tracks.isNotEmpty()) {
@@ -219,6 +234,7 @@ private fun NoorApp(player: Player) {
                                         Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
                                     }
                                     IconButton(onClick = { if (player.hasNextMediaItem()) player.seekToNextMediaItem() }) { Icon(Icons.Rounded.SkipNext, null, tint = Cream) }
+                                    IconButton(onClick = { player.seekTo((player.currentPosition + 15_000L).coerceAtMost(player.duration.coerceAtLeast(0L))) }) { Icon(Icons.Rounded.Forward10, "۱۵ ثانیه جلو", tint = Cream) }
                                     IconButton(onClick = {
                                         repeatMode = when (repeatMode) {
                                             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -230,8 +246,9 @@ private fun NoorApp(player: Player) {
                                         Icon(Icons.Rounded.Repeat, null, tint = if (repeatMode == Player.REPEAT_MODE_OFF) Cream else Gold)
                                     }
                                 }
-                                Box {
-                                    TextButton(onClick = { speedMenu = true }) { Text("${playbackSpeed}×", color = Gold) }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box {
+                                        TextButton(onClick = { speedMenu = true }) { Text("${playbackSpeed}×", color = Gold) }
                                     DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
                                         listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
                                             DropdownMenuItem(text = { Text("${rate}×") }, onClick = {
@@ -241,8 +258,37 @@ private fun NoorApp(player: Player) {
                                             })
                                         }
                                     }
+                                    TextButton(onClick = { showSleepTimer = true }) {
+                                        Icon(Icons.Rounded.Bedtime, null, tint = Gold)
+                                        Text(if (sleepDeadline > 0L) "تایمر فعال" else "تایمر خواب", color = Gold)
+                                    }
                                 }
                             }
+                        }
+                        if (showSleepTimer) {
+                            AlertDialog(
+                                onDismissRequest = { showSleepTimer = false },
+                                title = { Text("تایمر خواب", color = Cream) },
+                                text = {
+                                    Column {
+                                        Text("پس از انتخاب زمان، پخش به‌صورت خودکار متوقف می‌شود.", color = Cream)
+                                        listOf(15, 30, 45, 60).forEach { minutes ->
+                                            TextButton(onClick = {
+                                                sleepDeadline = System.currentTimeMillis() + minutes * 60_000L
+                                                showSleepTimer = false
+                                            }) { Text("$minutes دقیقه", color = Gold) }
+                                        }
+                                        TextButton(onClick = {
+                                            sleepDeadline = 0L
+                                            showSleepTimer = false
+                                        }) { Text("لغو تایمر", color = Cream) }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = { showSleepTimer = false }) { Text("بستن", color = Gold) }
+                                },
+                                containerColor = ForestLight
+                            )
                         }
                         Text("کتابخانهٔ صوتی گوشی", color = Cream, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                         LazyColumn(Modifier.weight(1f)) {
