@@ -11,7 +11,7 @@ A Persian-first, responsive audio and editorial experience with a restrained, fo
 - In-app administration workspace for non-audio content
 - Custom sections: create, edit, hide/show, reorder and delete
 - Quick-action buttons: create, edit, hide/show, reorder and delete
-- Appearance controls: theme, accent, font and spacing
+- Appearance controls: theme, accent, Persian font, spacing and editable homepage branding / headline
 - JSON settings export/import for moving the configuration between devices
 
 ## Administration
