@@ -68,3 +68,21 @@ Allowed `type` values: `audio`, `pdf`, `file`. Use stable unique IDs and public 
 ### Native Android build
 
 GitHub Actions builds a debug APK on pushes to `main`. Open the **Build NOOR Android APK** workflow, select a successful run, and download the `noor-android-debug` artifact. The current download screen tracks Android DownloadManager transfers saved under `Downloads/NOOR`.
+
+
+### Offline reading pages
+
+The catalog also supports `type: "page"`. Page text is part of the catalog JSON itself, so the latest successfully fetched page content remains readable offline with the cached catalog. Example:
+
+```json
+{
+  "id": "welcome-page",
+  "title": "معرفی نور",
+  "description": "معرفی کوتاه برنامه",
+  "category": "معرفی",
+  "type": "page",
+  "content": "متن کامل این صفحه در این قسمت قرار می‌گیرد."
+}
+```
+
+For `page` entries, `url` is not required. Keep page text reasonably sized; large PDFs and audio should remain downloadable files instead of being embedded in the catalog.
