@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private data class NoorDownloadEntry(
+private val DownloadForestLight = androidx.compose.ui.graphics.Color(0xFF1D3828)\nprivate val DownloadGold = androidx.compose.ui.graphics.Color(0xFFC9A66B)\nprivate val DownloadCream = androidx.compose.ui.graphics.Color(0xFFF2E8D4)\n\nprivate data class NoorDownloadEntry(
     val id: Long,
     val title: String,
     val status: Int,
@@ -108,8 +108,8 @@ fun NoorDownloadsScreen() {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(Modifier.weight(1f)) {
-                Text("دانلودها و محتوای آفلاین", color = Gold, style = MaterialTheme.typography.titleLarge)
-                Text("فایل‌ها خارج از APK در پوشهٔ دانلودهای گوشی ذخیره می‌شوند.", color = Cream.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
+                Text("دانلودها و محتوای آفلاین", color = DownloadGold, style = MaterialTheme.typography.titleLarge)
+                Text("فایل‌ها خارج از APK در پوشهٔ دانلودهای گوشی ذخیره می‌شوند.", color = DownloadDownloadCream.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = { refresh() }) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "به‌روزرسانی", tint = Gold)
