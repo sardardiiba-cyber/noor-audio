@@ -3,6 +3,7 @@ const audio = $("audio");
 const CONFIG_KEY = "noor-site-config-v1";
 const defaultConfig = {
   appearance: { theme: "dark", accent: "gold", font: "Vazirmatn", density: "comfortable" },
+  branding: { brandName: "NOOR", headlinePrefix: "اندیشه‌ای برای", headlineAccent: "روشن‌تر زیستن", welcomeCopy: "روایتی از سیره، اندیشه و آثار؛ برای آنان که در جست‌وجوی معنا هستند." },
   sections: [],
   buttons: []
 };
@@ -25,6 +26,7 @@ function loadConfig() {
   const saved = safeParse(localStorage.getItem(CONFIG_KEY), {});
   return {
     appearance: { ...defaultConfig.appearance, ...(saved.appearance || {}) },
+    branding: { ...defaultConfig.branding, ...(saved.branding || {}) },
     sections: Array.isArray(saved.sections) ? saved.sections : [],
     buttons: Array.isArray(saved.buttons) ? saved.buttons : []
   };
@@ -60,6 +62,15 @@ function applyAppearance() {
   $("appearanceAccent").value = a.accent;
   $("appearanceFont").value = a.font;
   $("appearanceDensity").value = a.density;
+  const b = state.config.branding;
+  $("brandName").textContent = b.brandName;
+  $("brandNameInput").value = b.brandName;
+  $("welcomeHeadlinePrefix").textContent = b.headlinePrefix;
+  $("welcomeHeadlineAccent").textContent = b.headlineAccent;
+  $("welcomeCopy").textContent = b.welcomeCopy;
+  $("headlinePrefixInput").value = b.headlinePrefix;
+  $("headlineAccentInput").value = b.headlineAccent;
+  $("welcomeCopyInput").value = b.welcomeCopy;
   localStorage.setItem("noor-theme", a.theme);
 }
 function renderManagedSections() {
@@ -381,10 +392,17 @@ $("saveAppearance").addEventListener("click", () => {
     theme:$("appearanceTheme").value, accent:$("appearanceAccent").value,
     font:$("appearanceFont").value, density:$("appearanceDensity").value
   };
+  state.config.branding = {
+    brandName:$("brandNameInput").value.trim() || "NOOR",
+    headlinePrefix:$("headlinePrefixInput").value.trim(),
+    headlineAccent:$("headlineAccentInput").value.trim(),
+    welcomeCopy:$("welcomeCopyInput").value.trim()
+  };
   saveConfig(); applyAppearance();
 });
 $("resetAppearance").addEventListener("click", () => {
   state.config.appearance = { ...defaultConfig.appearance };
+  state.config.branding = { ...defaultConfig.branding };
   applyAppearance(); saveConfig();
 });
 $("themeToggle").addEventListener("click", () => {
@@ -406,6 +424,7 @@ $("importConfig").addEventListener("change", async e => {
     if (!imported || !Array.isArray(imported.sections) || !Array.isArray(imported.buttons)) throw new Error("invalid");
     state.config = {
       appearance:{...defaultConfig.appearance,...(imported.appearance || {})},
+      branding:{...defaultConfig.branding,...(imported.branding || {})},
       sections:imported.sections.filter(x => x && typeof x.id === "string" && typeof x.title === "string"),
       buttons:imported.buttons.filter(x => x && typeof x.id === "string" && typeof x.label === "string" && safeDestination(x.url))
     };
