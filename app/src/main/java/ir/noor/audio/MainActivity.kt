@@ -98,12 +98,27 @@ private fun NoorApp(player: Player) {
     var position by remember { mutableFloatStateOf(0f) }
     var favorites by remember { mutableStateOf(preferences.getStringSet("favorite_uris", emptySet()).orEmpty().toSet()) }
     var speedMenu by remember { mutableStateOf(false) }
-    var playbackSpeed by remember { mutableFloatStateOf(1f) }
-    var shuffleEnabled by remember { mutableStateOf(false) }
-    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+    var playbackSpeed by remember { mutableFloatStateOf(preferences.getFloat("playback_speed", 1f)) }
+    var shuffleEnabled by remember { mutableStateOf(preferences.getBoolean("shuffle_enabled", false)) }
+    var repeatMode by remember { mutableIntStateOf(preferences.getInt("repeat_mode", Player.REPEAT_MODE_OFF)) }
 
     LaunchedEffect(favorites) {
         preferences.edit().putStringSet("favorite_uris", favorites.toSet()).apply()
+    }
+
+    // Keep playback modes consistent with the saved controls after reopening the app.
+    LaunchedEffect(player) {
+        player.shuffleModeEnabled = shuffleEnabled
+        player.repeatMode = repeatMode
+        player.setPlaybackSpeed(playbackSpeed)
+    }
+
+    LaunchedEffect(playbackSpeed, shuffleEnabled, repeatMode) {
+        preferences.edit()
+            .putFloat("playback_speed", playbackSpeed)
+            .putBoolean("shuffle_enabled", shuffleEnabled)
+            .putInt("repeat_mode", repeatMode)
+            .apply()
     }
 
     // Persist the selected library and last item across app restarts.
