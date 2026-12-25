@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NoorApp(player: Player) {
+    val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     val preferences = remember { context.getSharedPreferences("noor_library", android.content.Context.MODE_PRIVATE) }
     var tracks by remember {
@@ -83,7 +84,6 @@ private fun NoorApp(player: Player) {
     var title by remember { mutableStateOf("هنوز فایلی انتخاب نشده") }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableFloatStateOf(0f) }
-    val context = LocalContext.current
 
     // Persist the selected library and last item across app restarts.
     LaunchedEffect(tracks, current) {
