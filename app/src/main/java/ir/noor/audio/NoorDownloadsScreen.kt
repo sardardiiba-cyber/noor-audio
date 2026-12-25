@@ -39,7 +39,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private val DownloadForestLight = androidx.compose.ui.graphics.Color(0xFF1D3828)\nprivate val DownloadGold = androidx.compose.ui.graphics.Color(0xFFC9A66B)\nprivate val DownloadCream = androidx.compose.ui.graphics.Color(0xFFF2E8D4)\n\nprivate data class NoorDownloadEntry(
+private val DownloadForestLight = androidx.compose.ui.graphics.Color(0xFF1D3828)
+private val DownloadGold = androidx.compose.ui.graphics.Color(0xFFC9A66B)
+private val DownloadCream = androidx.compose.ui.graphics.Color(0xFFF2E8D4)
+
+private data class NoorDownloadEntry(
     val id: Long,
     val title: String,
     val status: Int,
