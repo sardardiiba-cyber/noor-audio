@@ -21,7 +21,7 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="صفحه اصلی نور">
         <span class="brand-seal"><span>ن</span></span>
-        <span class="brand-wording"><strong>NOOR</strong><small>AN EDITION OF LIGHT</small></span>
+        <span class="brand-wording"><strong id="brandName">NOOR</strong><small>AN EDITION OF LIGHT</small></span>
       </a>
       <nav class="top-actions" aria-label="ابزارها">
         <button class="quiet-button" id="themeToggle" type="button" aria-label="تغییر حالت نمایش"><span class="button-glyph">◐</span><span class="desktop-label">نمایش</span></button>
@@ -34,8 +34,8 @@
     <section class="welcome" id="welcomeSection">
       <div class="welcome-rule"><span></span><small>روایتِ روشنایی</small><span></span></div>
       <p class="welcome-kicker">NOOR · نور</p>
-      <h1>اندیشه‌ای برای <em>روشن‌تر زیستن</em></h1>
-      <p class="welcome-copy">روایتی از سیره، اندیشه و آثار؛ برای آنان که در جست‌وجوی معنا هستند.</p>
+      <h1><span id="welcomeHeadlinePrefix">اندیشه‌ای برای</span> <em id="welcomeHeadlineAccent">روشن‌تر زیستن</em></h1>
+      <p class="welcome-copy" id="welcomeCopy">روایتی از سیره، اندیشه و آثار؛ برای آنان که در جست‌وجوی معنا هستند.</p>
       <div class="welcome-foot"><span class="ornament">✳</span><span>آرام، عمیق، ماندگار</span></div>
     </section>
 
@@ -138,6 +138,10 @@
         <section class="admin-pane" id="pane-appearance">
           <div class="pane-heading"><div><span class="eyebrow">VISUAL IDENTITY</span><h3>هویت بصری</h3></div></div>
           <div class="appearance-grid">
+            <label>نام نمایشی برند<input id="brandNameInput" maxlength="24" value="NOOR"></label>
+            <label>عبارت اصلی عنوان<input id="headlinePrefixInput" maxlength="60" value="اندیشه‌ای برای"></label>
+            <label>عبارت تأکیدی عنوان<input id="headlineAccentInput" maxlength="50" value="روشن‌تر زیستن"></label>
+            <label>توضیح کوتاه صفحه<textarea id="welcomeCopyInput" rows="2" maxlength="180">روایتی از سیره، اندیشه و آثار؛ برای آنان که در جست‌وجوی معنا هستند.</textarea></label>
             <label>حالت نمایش<select id="appearanceTheme"><option value="dark">تیره و رسمی</option><option value="light">روشن و آرام</option></select></label>
             <label>رنگ تأکیدی<select id="appearanceAccent"><option value="gold">طلایی کلاسیک</option><option value="jade">یشمی</option><option value="blue">آبی لاجوردی</option></select></label>
             <label>قلم فارسی<select id="appearanceFont"><option value="Vazirmatn">وزیرمتن</option><option value="Estedad">استعداد</option><option value="Tahoma">Tahoma</option></select></label>
