@@ -1,13 +1,17 @@
 package ir.noor.audio
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -20,6 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 
 private val Forest = Color(0xFF102117)
 private val ForestLight = Color(0xFF1D3828)
@@ -27,81 +34,118 @@ private val Gold = Color(0xFFC9A66B)
 private val Cream = Color(0xFFF2E8D4)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var player: ExoPlayer
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NoorApp() }
+        player = ExoPlayer.Builder(this).build()
+        setContent { NoorApp(player) }
     }
+    override fun onDestroy() { player.release(); super.onDestroy() }
 }
 
 @Composable
-private fun NoorApp() {
-    var selectedTab by remember { mutableStateOf(0) }
-    var onlineAvailable by remember { mutableStateOf(false) }
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold, onPrimary = Forest, background = Forest, surface = ForestLight,
-        onBackground = Cream, onSurface = Cream
-    )) {
+private fun NoorApp(player: ExoPlayer) {
+    var tab by remember { mutableIntStateOf(0) }
+    var tracks by remember { mutableStateOf(listOf<Uri>()) }
+    var current by remember { mutableIntStateOf(-1) }
+    var playing by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("هنوز فایلی انتخاب نشده") }
+    var duration by remember { mutableLongStateOf(0L) }
+    var position by remember { mutableFloatStateOf(0f) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
+        val accepted = chosen.filter { uri ->
+            runCatching { player.applicationContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
+        }
+        tracks = (tracks + accepted).distinct()
+        if (current < 0 && tracks.isNotEmpty()) { current = 0; title = tracks[0].lastPathSegment ?: "فایل صوتی" }
+    }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(value: Boolean) { playing = value }
+            override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                current = player.currentMediaItemIndex
+                title = item?.mediaMetadata?.title?.toString() ?: tracks.getOrNull(current)?.lastPathSegment ?: "فایل صوتی"
+            }
+            override fun onPlaybackStateChanged(state: Int) { duration = player.duration.coerceAtLeast(0L) }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, onPrimary = Forest, background = Forest, surface = ForestLight, onBackground = Cream, onSurface = Cream)) {
         Scaffold(containerColor = Forest, bottomBar = {
             NavigationBar(containerColor = Color(0xFF0B1710), contentColor = Cream) {
-                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Rounded.GraphicEq, null) }, label = { Text("پلیر گوشی") })
-                NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Rounded.Wifi, null) }, label = { Text("دنیای نور") })
-                NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Rounded.FavoriteBorder, null) }, label = { Text("علاقه‌مندی‌ها") })
+                NavigationBarItem(tab == 0, { tab = 0 }, icon = { Icon(Icons.Rounded.GraphicEq, null) }, label = { Text("پلیر گوشی") })
+                NavigationBarItem(tab == 1, { tab = 1 }, icon = { Icon(Icons.Rounded.Wifi, null) }, label = { Text("دنیای نور") })
+                NavigationBarItem(tab == 2, { tab = 2 }, icon = { Icon(Icons.Rounded.Download, null) }, label = { Text("دانلودها") })
             }
-        }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        }) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("NOOR", color = Gold, fontSize = 12.sp, letterSpacing = 5.sp, fontWeight = FontWeight.Bold)
                         Text("نور", color = Cream, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Surface(shape = RoundedCornerShape(50), color = ForestLight) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.CloudDone, null, tint = Gold, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (onlineAvailable) "آنلاین" else "آفلاین‌محور", color = Cream, fontSize = 11.sp)
-                        }
-                    }
+                    Text("پلیر مستقل", color = Gold, fontSize = 11.sp)
                 }
-                if (selectedTab == 0) {
-                    HeroArchitecture()
-                    Text("پخش‌کنندهٔ شما", color = Gold, fontSize = 13.sp, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
-                    Surface(color = ForestLight, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .25f))) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(176.dp).background(Brush.radialGradient(listOf(Color(0xFF476344), Color(0xFF172D20), Forest)), RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.MusicNote, null, tint = Gold, modifier = Modifier.size(72.dp))
+                when (tab) {
+                    0 -> Column(Modifier.weight(1f)) {
+                        Hero()
+                        Text("پخش‌کنندهٔ شما", color = Gold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                        Surface(color = ForestLight, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .25f))) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(116.dp).background(Brush.radialGradient(listOf(Color(0xFF476344), Forest)), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.MusicNote, null, tint = Gold, modifier = Modifier.size(58.dp))
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                Text(title, color = Cream, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                                Text("${tracks.size} فایل در کتابخانه", color = Cream.copy(alpha = .65f), fontSize = 11.sp)
+                                if (duration > 0) Slider(position, { position = it }, { player.seekTo((position * duration).toLong()) }, valueRange = 0f..1f)
+                                Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Forest)) {
+                                    Icon(Icons.Rounded.FolderOpen, null); Spacer(Modifier.width(8.dp)); Text("افزودن فایل صوتی")
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() }) { Icon(Icons.Rounded.SkipPrevious, null, tint = Cream) }
+                                    FilledIconButton(onClick = {
+                                        if (tracks.isNotEmpty()) {
+                                            if (player.mediaItemCount == 0) { player.setMediaItems(tracks.map { MediaItem.fromUri(it) }, current.coerceAtLeast(0), 0L); player.prepare() }
+                                            if (player.isPlaying) player.pause() else player.play()
+                                        }
+                                    }, enabled = tracks.isNotEmpty(), colors = IconButtonDefaults.filledIconButtonColors(containerColor = Gold, contentColor = Forest)) {
+                                        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
+                                    }
+                                    IconButton(onClick = { if (player.hasNextMediaItem()) player.seekToNextMediaItem() }) { Icon(Icons.Rounded.SkipNext, null, tint = Cream) }
+                                }
                             }
-                            Spacer(Modifier.height(18.dp))
-                            Text("هنوز فایلی انتخاب نشده", color = Cream, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text("برای شروع، فایل‌های صوتی گوشی را انتخاب کنید.", color = Cream.copy(alpha = .65f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                            Spacer(Modifier.height(16.dp))
-                            Button(onClick = { /* Local audio picker is the next implementation stage */ }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Forest), shape = RoundedCornerShape(14.dp)) {
-                                Icon(Icons.Rounded.FolderOpen, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("انتخاب فایل‌های صوتی")
+                        }
+                        Text("کتابخانهٔ صوتی گوشی", color = Cream, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                        LazyColumn(Modifier.weight(1f)) {
+                            itemsIndexed(tracks) { i, uri ->
+                                Row(Modifier.fillMaxWidth().clickable {
+                                    current = i
+                                    player.setMediaItems(tracks.map { MediaItem.fromUri(it) }, i, 0L)
+                                    player.prepare(); player.play()
+                                }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.AudioFile, null, tint = Gold)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(uri.lastPathSegment ?: "فایل صوتی ${i + 1}", color = Cream, modifier = Modifier.weight(1f), maxLines = 1)
+                                    if (i == current) Icon(Icons.Rounded.GraphicEq, null, tint = Gold)
+                                }
+                                HorizontalDivider(color = Gold.copy(alpha = .15f))
                             }
-                            Spacer(Modifier.height(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = {}) { Icon(Icons.Rounded.SkipPrevious, null, tint = Cream) }
-                                FilledIconButton(onClick = {}, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Gold, contentColor = Forest), modifier = Modifier.size(58.dp)) { Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(32.dp)) }
-                                IconButton(onClick = {}) { Icon(Icons.Rounded.SkipNext, null, tint = Cream) }
-                            }
-                            Text("کنترل‌های پیشرفته، صف پخش و زمان‌سنج خواب در پلیر کامل فعال خواهند شد.", color = Cream.copy(alpha = .5f), fontSize = 10.sp, textAlign = TextAlign.Center)
                         }
                     }
-                    Text("کتابخانهٔ آفلاین", color = Cream, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-                    Text("فایل‌های انتخاب‌شده از حافظهٔ گوشی، مستقل از اینترنت در این قسمت در دسترس خواهند بود.", color = Cream.copy(alpha = .65f), fontSize = 12.sp)
-                } else if (selectedTab == 1) {
-                    HeroArchitecture()
-                    Text("محتوای آنلاین نور", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("این بخش محتوای سایت را از راه دور دریافت می‌کند. تغییر محتوا و چیدمان آن از پنل سایت انجام می‌شود و به انتشار نسخهٔ تازهٔ اپ نیاز ندارد.", color = Cream.copy(alpha = .72f), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                    Spacer(Modifier.height(18.dp))
-                    OutlinedButton(onClick = { onlineAvailable = !onlineAvailable }, border = androidx.compose.foundation.BorderStroke(1.dp, Gold), colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) { Icon(Icons.Rounded.Refresh, null); Spacer(Modifier.width(8.dp)); Text("بررسی اتصال سایت") }
-                } else {
-                    Text("علاقه‌مندی‌ها", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("قطعه‌های محبوب شما در این قسمت جمع‌آوری می‌شوند.", color = Cream.copy(alpha = .7f), modifier = Modifier.padding(top = 8.dp))
+                    1 -> Column {
+                        Hero()
+                        Text("محتوای آنلاین نور", color = Gold, fontSize = 20.sp, modifier = Modifier.padding(top = 16.dp))
+                        Text("اتصال به کاتالوگ سایت، نمایش محتوا و دانلود صوت و PDF در مرحلهٔ بعدی تکمیل می‌شود. پلیر محلی مستقل از اینترنت باقی می‌ماند.", color = Cream.copy(alpha = .75f), modifier = Modifier.padding(top = 8.dp))
+                    }
+                    else -> Column {
+                        Text("دانلودها و محتوای آفلاین", color = Gold, fontSize = 20.sp)
+                        Text("فایل‌های دانلودشده در پوشهٔ اختصاصی NOOR ذخیره خواهند شد؛ فهرست و مدیریت آن‌ها پس از اتصال کاتالوگ آنلاین فعال می‌شود.", color = Cream.copy(alpha = .75f), modifier = Modifier.padding(top = 8.dp))
+                    }
                 }
             }
         }
@@ -109,13 +153,13 @@ private fun NoorApp() {
 }
 
 @Composable
-private fun HeroArchitecture() {
+private fun Hero() {
     Surface(color = Color(0xFF14291D), shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .22f))) {
-        Box(Modifier.fillMaxWidth().height(188.dp).background(Brush.horizontalGradient(listOf(Color(0xFF0E1D14), Color(0xFF203A29), Color(0xFF0E1D14)))), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(142.dp).background(Brush.horizontalGradient(listOf(Color(0xFF0E1D14), Color(0xFF203A29), Color(0xFF0E1D14))), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("۞", color = Gold.copy(alpha = .85f), fontSize = 56.sp)
+                Text("۞", color = Gold, fontSize = 50.sp)
                 Text("روایت روشنایی", color = Gold, fontSize = 11.sp, letterSpacing = 3.sp)
-                Text("آرام · عمیق · ماندگار", color = Cream.copy(alpha = .65f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("آرام · عمیق · ماندگار", color = Cream.copy(alpha = .65f), fontSize = 10.sp)
             }
         }
     }
