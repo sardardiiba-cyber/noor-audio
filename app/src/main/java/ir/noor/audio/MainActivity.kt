@@ -2,6 +2,7 @@ package ir.noor.audio
 
 import android.net.Uri
 import android.os.Bundle
+import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,7 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.core.content.ContextCompat
+import com.google.common.util.concurrent.ListenableFuture
 
 private val Forest = Color(0xFF102117)
 private val ForestLight = Color(0xFF1D3828)
@@ -35,17 +39,37 @@ private val Gold = Color(0xFFC9A66B)
 private val Cream = Color(0xFFF2E8D4)
 
 class MainActivity : ComponentActivity() {
-    private lateinit var player: ExoPlayer
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        player = ExoPlayer.Builder(this).build()
-        setContent { NoorApp(player) }
+        val token = SessionToken(this, ComponentName(this, NoorPlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            runCatching { future.get() }.onSuccess { controller ->
+                setContent { NoorApp(controller) }
+            }.onFailure {
+                setContent {
+                    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Forest)) {
+                        Surface(color = Forest, modifier = Modifier.fillMaxSize()) {
+                            Text("راه‌اندازی پخش‌کننده انجام نشد. برنامه را دوباره باز کنید.", color = Cream, modifier = Modifier.padding(24.dp))
+                        }
+                    }
+                }
+            }
+        }, ContextCompat.getMainExecutor(this))
     }
-    override fun onDestroy() { player.release(); super.onDestroy() }
+
+    override fun onDestroy() {
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        super.onDestroy()
+    }
 }
 
 @Composable
-private fun NoorApp(player: ExoPlayer) {
+private fun NoorApp(player: Player) {
     var tab by remember { mutableIntStateOf(0) }
     var tracks by remember { mutableStateOf(listOf<Uri>()) }
     var current by remember { mutableIntStateOf(-1) }
