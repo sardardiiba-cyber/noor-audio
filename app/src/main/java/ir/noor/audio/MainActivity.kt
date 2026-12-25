@@ -316,11 +316,7 @@ private fun NoorApp(player: Player) {
                             }
                         }
                     }
-                    1 -> Column {
-                        Hero()
-                        Text("محتوای آنلاین نور", color = Gold, fontSize = 20.sp, modifier = Modifier.padding(top = 16.dp))
-                        Text("اتصال به کاتالوگ سایت، نمایش محتوا و دانلود صوت و PDF در مرحلهٔ بعدی تکمیل می‌شود. پلیر محلی مستقل از اینترنت باقی می‌ماند.", color = Cream.copy(alpha = .75f), modifier = Modifier.padding(top = 8.dp))
-                    }
+                    1 -> NoorCatalogScreen(player)
                     else -> NoorDownloadsScreen()
                 }
             }
