@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b16">
+  <meta name="description" content="NOOR AUDIO — پخش‌کننده‌ای برای لحظه‌های آرامش">
+  <title>NOOR AUDIO | نور</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="صفحه اصلی نور">
+        <span class="brand-mark">ن</span>
+        <span><strong>NOOR</strong><small>AUDIO EXPERIENCE</small></span>
+      </a>
+      <button class="icon-button" id="themeToggle" aria-label="تغییر پوسته" title="تغییر پوسته">☼</button>
+    </header>
+
+    <section class="welcome">
+      <div class="eyebrow"><span class="live-dot"></span> لحظه‌ای برای آرامش</div>
+      <h1>آوای <em>نور</em></h1>
+      <p>آرامش را بشنو، لحظه‌ها را زندگی کن.</p>
+    </section>
+
+    <section class="player-card" aria-label="پخش‌کننده صوت">
+      <div class="artwork-wrap">
+        <div class="artwork" id="artwork">
+          <div class="artwork-ring"></div>
+          <div class="artwork-symbol">ن</div>
+          <span class="artwork-caption">NOOR AUDIO</span>
+        </div>
+      </div>
+      <div class="track-meta">
+        <span class="eyebrow">در حال پخش</span>
+        <h2 id="trackTitle">هنوز فایلی انتخاب نشده</h2>
+        <p id="trackArtist">یک صوت از فهرست انتخاب کنید</p>
+      </div>
+      <div class="progress-area">
+        <input id="seekBar" class="seekbar" type="range" min="0" max="1000" value="0" aria-label="موقعیت پخش">
+        <div class="time-row"><span id="currentTime">00:00</span><span id="totalTime">00:00</span></div>
+      </div>
+      <div class="controls">
+        <button class="control subtle" id="shuffleBtn" aria-label="ترتیب تصادفی" title="تصادفی">⤨</button>
+        <button class="control" id="backBtn" aria-label="۱۵ ثانیه عقب">↶<small>۱۵</small></button>
+        <button class="play-button" id="playBtn" aria-label="پخش">▶</button>
+        <button class="control" id="forwardBtn" aria-label="۱۵ ثانیه جلو"><small>۱۵</small>↷</button>
+        <button class="control subtle" id="repeatBtn" aria-label="تکرار" title="تکرار">↻</button>
+      </div>
+      <div class="utility-row">
+        <button class="utility" id="sleepBtn">◷ <span>تایمر خواب</span></button>
+        <label class="speed-control">سرعت
+          <select id="speedSelect" aria-label="سرعت پخش">
+            <option value="0.75">۰٫۷۵×</option><option value="1" selected>۱×</option><option value="1.25">۱٫۲۵×</option><option value="1.5">۱٫۵×</option><option value="2">۲×</option>
+          </select>
+        </label>
+        <button class="utility" id="favoriteCurrent">♡ <span>علاقه‌مندی</span></button>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+      <p class="player-message" id="playerMessage" role="status">برای شروع، یک صوت از فهرست انتخاب کنید.</p>
+    </section>
+
+    <section class="library-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">کتابخانه شما</span><h2>فهرست صوت‌ها</h2></div>
+        <span class="track-count" id="trackCount">۰ صوت</span>
+      </div>
+      <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="جست‌وجو در صوت‌ها..." autocomplete="off"></label>
+      <div class="filter-row">
+        <button class="filter active" data-filter="all">همه</button>
+        <button class="filter" data-filter="favorites">علاقه‌مندی‌ها</button>
+      </div>
+      <div class="track-list" id="trackList"></div>
+    </section>
+
+    <footer><span>NOOR AUDIO</span><span>ساخته‌شده برای لحظه‌های روشن</span></footer>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
