@@ -113,7 +113,7 @@ fun NoorDownloadsScreen() {
         ) {
             Column(Modifier.weight(1f)) {
                 Text("دانلودها و محتوای آفلاین", color = DownloadGold, style = MaterialTheme.typography.titleLarge)
-                Text("فایل‌ها خارج از APK در پوشهٔ دانلودهای گوشی ذخیره می‌شوند.", color = DownloadDownloadCream.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
+                Text("فایل‌ها خارج از APK در پوشهٔ دانلودهای گوشی ذخیره می‌شوند.", color = DownloadCream.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = { refresh() }) {
                 Icon(Icons.Rounded.Refresh, contentDescription = "به‌روزرسانی", tint = DownloadGold)
