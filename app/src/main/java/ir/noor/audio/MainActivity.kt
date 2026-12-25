@@ -279,6 +279,8 @@ private fun NoorApp(player: Player) {
                                         Text(if (sleepDeadline > 0L) "تایمر فعال" else "تایمر خواب", color = Gold)
                                     }
                                 }
+                            }
+                        }
                         if (showSleepTimer) {
                             AlertDialog(
                                 onDismissRequest = { showSleepTimer = false },
