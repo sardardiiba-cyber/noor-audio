@@ -178,8 +178,13 @@ private fun NoorApp(player: Player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(value: Boolean) { playing = value }
             override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-                current = player.currentMediaItemIndex
-                title = item?.mediaMetadata?.title?.toString() ?: tracks.getOrNull(current)?.lastPathSegment ?: "فایل صوتی"
+                val transitionedUri = item?.localConfiguration?.uri
+                if (transitionedUri != null && transitionedUri in tracks) {
+                    current = tracks.indexOf(transitionedUri)
+                }
+                title = item?.mediaMetadata?.title?.toString()
+                    ?: tracks.getOrNull(current)?.lastPathSegment
+                    ?: "فایل صوتی"
             }
             override fun onPlaybackStateChanged(state: Int) { duration = player.duration.coerceAtLeast(0L) }
         }
