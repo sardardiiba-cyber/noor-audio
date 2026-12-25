@@ -13,6 +13,24 @@ import java.nio.charset.StandardCharsets
  * after the transfer finishes, and exposes progress/status through its ID.
  */
 object NoorDownloadManager {
+    private const val PREFS_NAME = "noor_downloads"
+    private const val IDS_KEY = "download_ids"
+
+    fun trackedIds(context: Context): Set<Long> {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getStringSet(IDS_KEY, emptySet())
+            .orEmpty()
+            .mapNotNull { it.toLongOrNull() }
+            .toSet()
+    }
+
+    fun forget(context: Context, id: Long) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val updated = prefs.getStringSet(IDS_KEY, emptySet()).orEmpty().toMutableSet()
+        updated.remove(id.toString())
+        prefs.edit().putStringSet(IDS_KEY, updated).apply()
+    }
+
     enum class Kind(val folder: String) { AUDIO("Audio"), PDF("PDF"), OTHER("Files") }
 
     fun enqueue(context: Context, url: String, displayName: String, kind: Kind): Long {
@@ -36,7 +54,12 @@ object NoorDownloadManager {
                 "NOOR/${kind.folder}/$safeName"
             )
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        return manager.enqueue(request)
+        val id = manager.enqueue(request)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val ids = prefs.getStringSet(IDS_KEY, emptySet()).orEmpty().toMutableSet()
+        ids.add(id.toString())
+        prefs.edit().putStringSet(IDS_KEY, ids).apply()
+        return id
     }
 
     private fun sanitize(value: String): String {
