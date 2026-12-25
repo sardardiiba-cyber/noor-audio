@@ -32,6 +32,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
+import org.json.JSONArray
+import kotlinx.coroutines.delay
 
 private val Forest = Color(0xFF102117)
 private val ForestLight = Color(0xFF1D3828)
@@ -75,8 +77,18 @@ private fun NoorApp(player: Player) {
     val preferences = remember { context.getSharedPreferences("noor_library", android.content.Context.MODE_PRIVATE) }
     var tracks by remember {
         mutableStateOf(
-            preferences.getStringSet("track_uris", emptySet()).orEmpty()
-                .mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+            runCatching {
+                val saved = preferences.getString("track_uris_ordered", null)
+                if (saved != null) {
+                    val array = JSONArray(saved)
+                    (0 until array.length()).mapNotNull { index ->
+                        runCatching { Uri.parse(array.getString(index)) }.getOrNull()
+                    }
+                } else {
+                    preferences.getStringSet("track_uris", emptySet()).orEmpty()
+                        .sorted().map { Uri.parse(it) }
+                }
+            }.getOrDefault(emptyList())
         )
     }
     var current by remember { mutableIntStateOf(preferences.getInt("current_index", -1)) }
@@ -88,7 +100,8 @@ private fun NoorApp(player: Player) {
     // Persist the selected library and last item across app restarts.
     LaunchedEffect(tracks, current) {
         preferences.edit()
-            .putStringSet("track_uris", tracks.map { it.toString() }.toSet())
+            .putString("track_uris_ordered", JSONArray(tracks.map { it.toString() }).toString())
+            .remove("track_uris")
             .putInt("current_index", current)
             .apply()
     }
@@ -101,6 +114,17 @@ private fun NoorApp(player: Player) {
             player.prepare()
             current = safeIndex
             title = tracks[safeIndex].lastPathSegment ?: "فایل صوتی"
+        }
+    }
+
+    LaunchedEffect(player) {
+        while (true) {
+            val total = player.duration.coerceAtLeast(0L)
+            duration = total
+            position = if (total > 0L) {
+                (player.currentPosition.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+            delay(500)
         }
     }
 
