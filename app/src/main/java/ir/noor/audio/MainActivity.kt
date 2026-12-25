@@ -96,6 +96,15 @@ private fun NoorApp(player: Player) {
     var title by remember { mutableStateOf("هنوز فایلی انتخاب نشده") }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableFloatStateOf(0f) }
+    var favorites by remember { mutableStateOf(preferences.getStringSet("favorite_uris", emptySet()).orEmpty().toSet()) }
+    var speedMenu by remember { mutableStateOf(false) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var shuffleEnabled by remember { mutableStateOf(false) }
+    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
+
+    LaunchedEffect(favorites) {
+        preferences.edit().putStringSet("favorite_uris", favorites.toSet()).apply()
+    }
 
     // Persist the selected library and last item across app restarts.
     LaunchedEffect(tracks, current) {
@@ -182,6 +191,9 @@ private fun NoorApp(player: Player) {
                                     Icon(Icons.Rounded.FolderOpen, null); Spacer(Modifier.width(8.dp)); Text("افزودن فایل صوتی")
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { shuffleEnabled = !shuffleEnabled; player.shuffleModeEnabled = shuffleEnabled }) {
+                                        Icon(Icons.Rounded.Shuffle, null, tint = if (shuffleEnabled) Gold else Cream)
+                                    }
                                     IconButton(onClick = { if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() }) { Icon(Icons.Rounded.SkipPrevious, null, tint = Cream) }
                                     FilledIconButton(onClick = {
                                         if (tracks.isNotEmpty()) {
@@ -192,6 +204,28 @@ private fun NoorApp(player: Player) {
                                         Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
                                     }
                                     IconButton(onClick = { if (player.hasNextMediaItem()) player.seekToNextMediaItem() }) { Icon(Icons.Rounded.SkipNext, null, tint = Cream) }
+                                    IconButton(onClick = {
+                                        repeatMode = when (repeatMode) {
+                                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                            else -> Player.REPEAT_MODE_OFF
+                                        }
+                                        player.repeatMode = repeatMode
+                                    }) {
+                                        Icon(Icons.Rounded.Repeat, null, tint = if (repeatMode == Player.REPEAT_MODE_OFF) Cream else Gold)
+                                    }
+                                }
+                                Box {
+                                    TextButton(onClick = { speedMenu = true }) { Text("${playbackSpeed}×", color = Gold) }
+                                    DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                                        listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
+                                            DropdownMenuItem(text = { Text("${rate}×") }, onClick = {
+                                                playbackSpeed = rate
+                                                player.setPlaybackSpeed(rate)
+                                                speedMenu = false
+                                            })
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -206,6 +240,16 @@ private fun NoorApp(player: Player) {
                                     Icon(Icons.Rounded.AudioFile, null, tint = Gold)
                                     Spacer(Modifier.width(10.dp))
                                     Text(uri.lastPathSegment ?: "فایل صوتی ${i + 1}", color = Cream, modifier = Modifier.weight(1f), maxLines = 1)
+                                    IconButton(onClick = {
+                                        val key = uri.toString()
+                                        favorites = if (key in favorites) favorites - key else favorites + key
+                                    }) {
+                                        Icon(
+                                            if (uri.toString() in favorites) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                            contentDescription = "علاقه‌مندی",
+                                            tint = if (uri.toString() in favorites) Gold else Cream.copy(alpha = .65f)
+                                        )
+                                    }
                                     if (i == current) Icon(Icons.Rounded.GraphicEq, null, tint = Gold)
                                 }
                                 HorizontalDivider(color = Gold.copy(alpha = .15f))
