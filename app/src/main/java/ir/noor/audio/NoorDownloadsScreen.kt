@@ -116,7 +116,7 @@ fun NoorDownloadsScreen() {
                 Text("فایل‌ها خارج از APK در پوشهٔ دانلودهای گوشی ذخیره می‌شوند.", color = DownloadDownloadCream.copy(alpha = .7f), style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = { refresh() }) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "به‌روزرسانی", tint = Gold)
+                Icon(Icons.Rounded.Refresh, contentDescription = "به‌روزرسانی", tint = DownloadGold)
             }
         }
 
@@ -126,23 +126,23 @@ fun NoorDownloadsScreen() {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Rounded.Download, contentDescription = null, tint = Gold)
-                Text("هنوز فایلی دانلود نشده است.", color = Cream, modifier = Modifier.padding(top = 12.dp))
-                Text("پس از اتصال کاتالوگ آنلاین، دکمهٔ دانلود کنار فایل‌ها نمایش داده می‌شود.", color = Cream.copy(alpha = .65f), modifier = Modifier.padding(top = 6.dp))
+                Icon(Icons.Rounded.Download, contentDescription = null, tint = DownloadGold)
+                Text("هنوز فایلی دانلود نشده است.", color = DownloadCream, modifier = Modifier.padding(top = 12.dp))
+                Text("پس از اتصال کاتالوگ آنلاین، دکمهٔ دانلود کنار فایل‌ها نمایش داده می‌شود.", color = DownloadCream.copy(alpha = .65f), modifier = Modifier.padding(top = 6.dp))
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(entries, key = { it.id }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = ForestLight)
+                        colors = CardDefaults.cardColors(containerColor = DownloadForestLight)
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Text(item.title, color = Cream, style = MaterialTheme.typography.titleSmall)
-                            Text(downloadStatus(item.status), color = Gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                            Text(item.title, color = DownloadCream, style = MaterialTheme.typography.titleSmall)
+                            Text(downloadStatus(item.status), color = DownloadGold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                             Text(
                                 "${formatDownloadSize(item.downloaded)} از ${formatDownloadSize(item.total)}",
-                                color = Cream.copy(alpha = .65f),
+                                color = DownloadCream.copy(alpha = .65f),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(top = 3.dp)
                             )
@@ -160,12 +160,12 @@ fun NoorDownloadsScreen() {
                                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                                             runCatching { context.startActivity(intent) }
                                         }
-                                    }) { Icon(Icons.Rounded.OpenInNew, contentDescription = "بازکردن فایل", tint = Gold) }
+                                    }) { Icon(Icons.Rounded.OpenInNew, contentDescription = "بازکردن فایل", tint = DownloadGold) }
                                 }
                                 IconButton(onClick = {
                                     (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.id)
                                     refresh()
-                                }) { Icon(Icons.Rounded.Delete, contentDescription = "حذف دانلود", tint = Cream.copy(alpha = .8f)) }
+                                }) { Icon(Icons.Rounded.Delete, contentDescription = "حذف دانلود", tint = DownloadCream.copy(alpha = .8f)) }
                             }
                         }
                     }
