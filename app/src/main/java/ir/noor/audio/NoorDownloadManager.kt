@@ -17,7 +17,14 @@ object NoorDownloadManager {
 
     fun enqueue(context: Context, url: String, displayName: String, kind: Kind): Long {
         require(url.startsWith("https://", ignoreCase = true)) { "Only HTTPS downloads are allowed" }
-        val safeName = sanitize(displayName.ifBlank { "noor_download" })
+        val cleanName = sanitize(displayName.ifBlank { "noor_download" })
+        val dot = cleanName.lastIndexOf('.')
+        val uniqueName = if (dot > 0) {
+            cleanName.substring(0, dot) + "_" + System.currentTimeMillis() + cleanName.substring(dot)
+        } else {
+            cleanName + "_" + System.currentTimeMillis()
+        }
+        val safeName = uniqueName
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(safeName)
             .setDescription("دانلود در کتابخانهٔ آفلاین نور")
