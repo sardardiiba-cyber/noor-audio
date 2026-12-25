@@ -1,0 +1,15 @@
+{
+  "name": "NOOR AUDIO | نور",
+  "short_name": "نور",
+  "description": "پخش‌کننده صوتی نور",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06140f",
+  "theme_color": "#071b16",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
