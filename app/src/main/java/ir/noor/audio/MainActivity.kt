@@ -71,13 +71,38 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NoorApp(player: Player) {
     var tab by remember { mutableIntStateOf(0) }
-    var tracks by remember { mutableStateOf(listOf<Uri>()) }
-    var current by remember { mutableIntStateOf(-1) }
+    val preferences = remember { context.getSharedPreferences("noor_library", android.content.Context.MODE_PRIVATE) }
+    var tracks by remember {
+        mutableStateOf(
+            preferences.getStringSet("track_uris", emptySet()).orEmpty()
+                .mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
+        )
+    }
+    var current by remember { mutableIntStateOf(preferences.getInt("current_index", -1)) }
     var playing by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("هنوز فایلی انتخاب نشده") }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableFloatStateOf(0f) }
     val context = LocalContext.current
+
+    // Persist the selected library and last item across app restarts.
+    LaunchedEffect(tracks, current) {
+        preferences.edit()
+            .putStringSet("track_uris", tracks.map { it.toString() }.toSet())
+            .putInt("current_index", current)
+            .apply()
+    }
+
+    // Restore the queue into the playback service when the app is opened again.
+    LaunchedEffect(tracks) {
+        if (tracks.isNotEmpty() && player.mediaItemCount == 0) {
+            val safeIndex = current.coerceIn(0, tracks.lastIndex)
+            player.setMediaItems(tracks.map { MediaItem.fromUri(it) }, safeIndex, 0L)
+            player.prepare()
+            current = safeIndex
+            title = tracks[safeIndex].lastPathSegment ?: "فایل صوتی"
+        }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
         val accepted = chosen.filter { uri ->
