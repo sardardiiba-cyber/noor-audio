@@ -164,8 +164,8 @@ fun NoorCatalogScreen(player: Player) {
             }
         }
 
-        val items = catalog?.items.orEmpty()
-        if (items.isEmpty()) {
+        val catalogItems = catalog?.items.orEmpty()
+        if (catalogItems.isEmpty()) {
             Column(
                 Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.Center,
@@ -186,7 +186,7 @@ fun NoorCatalogScreen(player: Player) {
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(items, key = { it.id }) { item ->
+                items(catalogItems, key = { it.id }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFF1D3828))
