@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,10 +53,11 @@ private fun NoorApp(player: ExoPlayer) {
     var title by remember { mutableStateOf("هنوز فایلی انتخاب نشده") }
     var duration by remember { mutableLongStateOf(0L) }
     var position by remember { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { chosen ->
         val accepted = chosen.filter { uri ->
-            runCatching { player.applicationContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
         }
         tracks = (tracks + accepted).distinct()
         if (current < 0 && tracks.isNotEmpty()) { current = 0; title = tracks[0].lastPathSegment ?: "فایل صوتی" }
@@ -102,7 +104,7 @@ private fun NoorApp(player: ExoPlayer) {
                                 Spacer(Modifier.height(12.dp))
                                 Text(title, color = Cream, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                 Text("${tracks.size} فایل در کتابخانه", color = Cream.copy(alpha = .65f), fontSize = 11.sp)
-                                if (duration > 0) Slider(position, { position = it }, { player.seekTo((position * duration).toLong()) }, valueRange = 0f..1f)
+                                if (duration > 0) Slider(value = position, onValueChange = { position = it }, onValueChangeFinished = { player.seekTo((position * duration).toLong()) }, valueRange = 0f..1f)
                                 Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Forest)) {
                                     Icon(Icons.Rounded.FolderOpen, null); Spacer(Modifier.width(8.dp)); Text("افزودن فایل صوتی")
                                 }
