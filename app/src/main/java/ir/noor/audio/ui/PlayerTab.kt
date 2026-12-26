@@ -29,13 +29,18 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,11 +68,14 @@ import java.util.Calendar
 fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val player by viewModel.player.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var onlyFavorites by rememberSaveable { mutableStateOf(false) }
     var sort by rememberSaveable { mutableIntStateOf(0) }
     var toRemove by remember { mutableStateOf<LocalTrack?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var playlistName by rememberSaveable { mutableStateOf("") }
 
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         if (it.isNotEmpty()) viewModel.addFiles(it)
@@ -93,6 +101,31 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item { Hero(onSettings) }
+        item {
+            SectionTitle("فهرست‌های پخش من", Modifier.padding(horizontal = 16.dp)) {
+                IconButton(onClick = { showCreatePlaylist = true }, enabled = all.isNotEmpty()) {
+                    Icon(Icons.Rounded.QueueMusic, "ساخت فهرست پخش", tint = Noor.colors.gold)
+                }
+            }
+        }
+        items(playlists, key = { "playlist-${it.id}" }) { playlist ->
+            NoorCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.QueueMusic, null, tint = Noor.colors.gold, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(playlist.name, style = MaterialTheme.typography.titleSmall, color = Noor.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${Format.number(playlist.trackUris.size)} فایل صوتی", style = MaterialTheme.typography.bodySmall, color = Noor.colors.textMuted)
+                    }
+                    IconButton(onClick = { viewModel.playPlaylist(playlist) }) {
+                        Icon(Icons.Rounded.PlayArrow, "پخش فهرست", tint = Noor.colors.gold)
+                    }
+                    IconButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
+                        Icon(Icons.Rounded.DeleteOutline, "حذف فهرست", tint = Noor.colors.textMuted)
+                    }
+                }
+            }
+        }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GoldButton("افزودن فایل", { pickFiles.launch(arrayOf("audio/*")) }, Modifier.weight(1f), Icons.Rounded.NoteAdd)
@@ -161,6 +194,41 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showCreatePlaylist) {
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylist = false },
+            title = { Text("ساخت فهرست پخش") },
+            text = {
+                Column {
+                    Text("یک نام برای فهرست وارد کنید. فایل‌های قابل‌مشاهدهٔ کتابخانه به آن اضافه می‌شوند.")
+                    OutlinedTextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it.take(60) },
+                        singleLine = true,
+                        label = { Text("نام فهرست") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.createPlaylist(playlistName, visible.map { it.uri })
+                        playlistName = ""
+                        showCreatePlaylist = false
+                    },
+                    enabled = playlistName.isNotBlank() && visible.isNotEmpty()
+                ) { Text("ساخت") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreatePlaylist = false }) { Text("انصراف") }
+            },
+            containerColor = Noor.colors.surface,
+            titleContentColor = Noor.colors.text,
+            textContentColor = Noor.colors.textMuted
+        )
     }
 
     toRemove?.let { track ->
