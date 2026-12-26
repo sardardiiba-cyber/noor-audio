@@ -95,6 +95,29 @@ class DeviceTest {
     }
 
     @Test
+    fun playlistsCanBeCreatedEditedAndDeleted() = runBlocking {
+        val repository = app.playlists
+        val suffix = System.currentTimeMillis()
+        val name = "NOOR CI $suffix"
+        val firstTracks = listOf("content://noor.test/one", "content://noor.test/two")
+        val editedTracks = listOf("content://noor.test/two", "content://noor.test/three")
+
+        assertTrue(repository.create(name, firstTracks))
+        try {
+            val created = repository.playlists.first().first { it.name == name }
+            assertEquals(firstTracks, created.trackUris)
+            assertTrue(repository.update(created.id, "$name edited", editedTracks))
+            val edited = repository.playlists.first().first { it.id == created.id }
+            assertEquals("$name edited", edited.name)
+            assertEquals(editedTracks, edited.trackUris)
+            assertTrue(!repository.update(created.id, " ", editedTracks))
+        } finally {
+            repository.playlists.first().filter { it.name == name || it.name == "$name edited" }
+                .forEach { repository.delete(it.id) }
+        }
+    }
+
+    @Test
     fun downloadsOverHttpsIntoPublicFolder() {
         val request = DownloadRequest(
             "device-test", "https://raw.githubusercontent.com/sardardiiba-cyber/noor-audio/main/catalog.json",
