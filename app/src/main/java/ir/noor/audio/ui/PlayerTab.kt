@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CreateNewFolder
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -76,6 +80,7 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
     var toRemove by remember { mutableStateOf<LocalTrack?>(null) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var playlistName by rememberSaveable { mutableStateOf("") }
+    var selectedPlaylistTracks by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         if (it.isNotEmpty()) viewModel.addFiles(it)
@@ -103,7 +108,7 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
         item { Hero(onSettings) }
         item {
             SectionTitle("فهرست‌های پخش من", Modifier.padding(horizontal = 16.dp)) {
-                IconButton(onClick = { showCreatePlaylist = true }, enabled = all.isNotEmpty()) {
+                IconButton(onClick = { selectedPlaylistTracks = visible.map { it.uri }.toSet(); showCreatePlaylist = true }, enabled = visible.isNotEmpty()) {
                     Icon(Icons.Rounded.QueueMusic, "ساخت فهرست پخش", tint = Noor.colors.gold)
                 }
             }
@@ -202,7 +207,26 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
             title = { Text("ساخت فهرست پخش") },
             text = {
                 Column {
-                    Text("یک نام برای فهرست وارد کنید. فایل‌های قابل‌مشاهدهٔ کتابخانه به آن اضافه می‌شوند.")
+                    Text("آهنگ‌های موردنظرت را انتخاب کن. موارد انتخاب‌شده به این فهرست اضافه می‌شوند.")
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())
+                    ) {
+                        visible.forEach { track ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = track.uri in selectedPlaylistTracks,
+                                    onCheckedChange = { checked ->
+                                        selectedPlaylistTracks = if (checked) selectedPlaylistTracks + track.uri
+                                        else selectedPlaylistTracks - track.uri
+                                    }
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(track.title, color = Noor.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (track.artist.isNotBlank()) Text(track.artist, color = Noor.colors.textMuted, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = playlistName,
                         onValueChange = { playlistName = it.take(60) },
@@ -215,11 +239,11 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.createPlaylist(playlistName, visible.map { it.uri })
+                        viewModel.createPlaylist(playlistName, visible.filter { it.uri in selectedPlaylistTracks }.map { it.uri })
                         playlistName = ""
                         showCreatePlaylist = false
                     },
-                    enabled = playlistName.isNotBlank() && visible.isNotEmpty()
+                    enabled = playlistName.isNotBlank() && selectedPlaylistTracks.any { uri -> visible.any { it.uri == uri } }
                 ) { Text("ساخت") }
             },
             dismissButton = {
