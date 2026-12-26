@@ -101,7 +101,9 @@ class LibraryRepository(private val context: Context) {
                         val name = cursor.getString(2).orEmpty()
                         if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                             folders.add(id)
-                        } else if (mime.startsWith("audio/")) {
+                        } else if (
+                            found.size < MAX_FOLDER_FILES && AudioFileTypes.isAudio(mime, name)
+                        ) {
                             found += name to DocumentsContract.buildDocumentUriUsingTree(tree, id)
                         }
                     }
