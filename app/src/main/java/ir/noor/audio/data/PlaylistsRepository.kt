@@ -30,15 +30,27 @@ class PlaylistsRepository(private val context: Context) {
 
     suspend fun create(name: String, trackUris: List<String>): Boolean {
         val clean = name.trim().take(60)
-        if (clean.isBlank() || trackUris.isEmpty()) return false
-        if (playlists.first().any { it.name.equals(clean, ignoreCase = true) }) return false
+        val tracks = trackUris.filter { it.isNotBlank() }.distinct()
+        if (clean.isBlank() || tracks.isEmpty()) return false
+
+        // Check and insert inside the same serialized DataStore transaction. A pre-read
+        // followed by edit() could allow two simultaneous callers to create duplicates.
+        var created = false
         context.playlistsDataStore.edit { prefs ->
             val current = decode(prefs[key])
             if (current.none { it.name.equals(clean, ignoreCase = true) }) {
-                prefs[key] = encode(current + NoorPlaylist(UUID.randomUUID().toString(), clean, trackUris.distinct(), System.currentTimeMillis()))
+                prefs[key] = encode(
+                    current + NoorPlaylist(
+                        UUID.randomUUID().toString(),
+                        clean,
+                        tracks,
+                        System.currentTimeMillis()
+                    )
+                )
+                created = true
             }
         }
-        return playlists.first().any { it.name == clean }
+        return created
     }
 
     suspend fun update(id: String, name: String, trackUris: List<String>): Boolean {

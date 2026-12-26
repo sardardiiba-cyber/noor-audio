@@ -217,7 +217,13 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
             title = { Text(if (editingPlaylistId == null) "ساخت فهرست پخش" else "ویرایش فهرست پخش") },
             text = {
                 Column {
-                    Text("آهنگ‌های موردنظرت را انتخاب کن. موارد انتخاب‌شده به این فهرست اضافه می‌شوند.")
+                    Text(
+                        if (editingPlaylistId == null) {
+                            "آهنگ‌های موردنظرت را انتخاب کن تا یک فهرست پخش تازه ساخته شود."
+                        } else {
+                            "در حالت ویرایش، انتخاب‌های فعلی جایگزین محتوای قبلی فهرست می‌شوند."
+                        }
+                    )
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())
                     ) {
@@ -236,6 +242,31 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
                                 }
                             }
                         }
+                        val missing = selectedPlaylistTracks.filter { uri -> all.none { it.uri == uri } }
+                        if (editingPlaylistId != null && missing.isNotEmpty()) {
+                            Text(
+                                "این فایل‌ها فعلاً در کتابخانه پیدا نمی‌شوند؛ می‌توانی آن‌ها را از فهرست کنار بگذاری:",
+                                color = Noor.colors.textMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp)
+                            )
+                            missing.forEachIndexed { index, uri ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked = uri in selectedPlaylistTracks,
+                                        onCheckedChange = { checked ->
+                                            selectedPlaylistTracks = if (checked) selectedPlaylistTracks + uri
+                                            else selectedPlaylistTracks - uri
+                                        }
+                                    )
+                                    Text(
+                                        "فایل در دسترس نیست (${index + 1})",
+                                        color = Noor.colors.textMuted,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
                     }
                     OutlinedTextField(
                         value = playlistName,
@@ -249,14 +280,17 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val chosen = all.filter { it.uri in selectedPlaylistTracks }.map { it.uri }
+                        val chosen = (
+                            all.filter { it.uri in selectedPlaylistTracks }.map { it.uri } +
+                                selectedPlaylistTracks.filter { uri -> all.none { it.uri == uri } }
+                            ).distinct()
                         editingPlaylistId?.let { viewModel.updatePlaylist(it, playlistName, chosen) }
                             ?: viewModel.createPlaylist(playlistName, chosen)
                         playlistName = ""
                         editingPlaylistId = null
                         showCreatePlaylist = false
                     },
-                    enabled = playlistName.isNotBlank() && selectedPlaylistTracks.any { uri -> all.any { it.uri == uri } }
+                    enabled = playlistName.isNotBlank() && selectedPlaylistTracks.isNotEmpty()
                 ) { Text(if (editingPlaylistId == null) "ساخت" else "ذخیره") }
             },
             dismissButton = {

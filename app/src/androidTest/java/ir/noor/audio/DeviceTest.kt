@@ -17,6 +17,9 @@ import ir.noor.audio.player.PlaybackStore
 import ir.noor.audio.player.QueueItem
 import ir.noor.audio.player.SleepTimer
 import ir.noor.audio.player.toMediaItem
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -104,6 +107,12 @@ class DeviceTest {
 
         assertTrue(repository.create(name, firstTracks))
         try {
+            assertTrue(!repository.create(name.uppercase(), firstTracks))
+            val concurrentName = "$name concurrent"
+            val concurrentResults = coroutineScope {
+                (0 until 5).map { async { repository.create(concurrentName, firstTracks) } }.awaitAll()
+            }
+            assertEquals(1, concurrentResults.count { it })
             val created = repository.playlists.first().first { it.name == name }
             assertEquals(firstTracks, created.trackUris)
             assertTrue(repository.update(created.id, "$name edited", editedTracks))
@@ -112,7 +121,8 @@ class DeviceTest {
             assertEquals(editedTracks, edited.trackUris)
             assertTrue(!repository.update(created.id, " ", editedTracks))
         } finally {
-            repository.playlists.first().filter { it.name == name || it.name == "$name edited" }
+            repository.playlists.first()
+                .filter { it.name == name || it.name == "$name edited" || it.name == "$name concurrent" }
                 .forEach { repository.delete(it.id) }
         }
     }
