@@ -3,6 +3,7 @@ package ir.noor.audio
 import ir.noor.audio.catalog.CatalogException
 import ir.noor.audio.catalog.CatalogParser
 import ir.noor.audio.core.Format
+import ir.noor.audio.data.AudioFileTypes
 import ir.noor.audio.data.LocalTrack
 import ir.noor.audio.data.TrackCodec
 import ir.noor.audio.download.DownloadCodec
@@ -57,6 +58,16 @@ class RulesTest {
             catalog("""{"id":"b","title":"B","url":"http://insecure"}""")
         ).forEach { raw -> assertThrows(CatalogException::class.java) { CatalogParser.parse(raw) } }
         assertTrue(CatalogParser.parse(catalog("")).items.isEmpty())
+    }
+
+    @Test
+    fun audioDetectionHandlesProvidersWithMissingMimeTypes() {
+        assertTrue(AudioFileTypes.isAudio("audio/mpeg", "track.bin"))
+        assertTrue(AudioFileTypes.isAudio("", "lecture.MP3"))
+        assertTrue(AudioFileTypes.isAudio("application/octet-stream", "voice.m4a"))
+        assertTrue(AudioFileTypes.isAudio("", "recording.flac"))
+        assertTrue(!AudioFileTypes.isAudio("", "cover.jpg"))
+        assertTrue(!AudioFileTypes.isAudio("video/mp4", "clip.mp4"))
     }
 
     @Test
