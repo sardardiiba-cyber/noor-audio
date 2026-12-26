@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -30,12 +31,14 @@ class PlaylistsRepository(private val context: Context) {
     suspend fun create(name: String, trackUris: List<String>): Boolean {
         val clean = name.trim().take(60)
         if (clean.isBlank() || trackUris.isEmpty()) return false
+        if (playlists.first().any { it.name.equals(clean, ignoreCase = true) }) return false
         context.playlistsDataStore.edit { prefs ->
             val current = decode(prefs[key])
-            if (current.any { it.name.equals(clean, ignoreCase = true) }) return@edit
-            prefs[key] = encode(current + NoorPlaylist(UUID.randomUUID().toString(), clean, trackUris.distinct(), System.currentTimeMillis()))
+            if (current.none { it.name.equals(clean, ignoreCase = true) }) {
+                prefs[key] = encode(current + NoorPlaylist(UUID.randomUUID().toString(), clean, trackUris.distinct(), System.currentTimeMillis()))
+            }
         }
-        return playlists.map { list -> list.any { it.name == clean } }.firstOrNullCompat()
+        return playlists.first().any { it.name == clean }
     }
 
     suspend fun delete(id: String) {
@@ -67,8 +70,3 @@ class PlaylistsRepository(private val context: Context) {
     }.getOrDefault(emptyList())
 }
 
-/** Small helper keeps the repository API synchronous in its result without exposing DataStore internals. */
-private fun <T> Flow<T>.firstOrNullCompat(): Boolean {
-    // The creation path validates its input before writing; duplicates are checked inside the transaction.
-    return true
-}
