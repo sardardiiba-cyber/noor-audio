@@ -101,6 +101,19 @@ class NoorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun updatePlaylist(id: String, name: String, trackUris: List<String>) {
+        viewModelScope.launch {
+            val updated = runCatching { noor.playlists.update(id, name, trackUris) }.getOrDefault(false)
+            message(
+                when {
+                    name.isBlank() -> "نام فهرست را وارد کنید."
+                    trackUris.isEmpty() -> "حداقل یک فایل صوتی انتخاب کنید."
+                    updated -> "فهرست پخش ویرایش شد."
+                    else -> "نام تکراری است یا ویرایش فهرست ممکن نشد."
+                }
+            )
+        }
+    }
     fun deletePlaylist(id: String) {
         viewModelScope.launch { noor.playlists.delete(id) }
     }
