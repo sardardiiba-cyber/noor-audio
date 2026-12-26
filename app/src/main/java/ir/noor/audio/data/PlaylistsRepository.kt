@@ -41,6 +41,23 @@ class PlaylistsRepository(private val context: Context) {
         return playlists.first().any { it.name == clean }
     }
 
+    suspend fun update(id: String, name: String, trackUris: List<String>): Boolean {
+        val clean = name.trim().take(60)
+        val tracks = trackUris.distinct()
+        if (clean.isBlank() || tracks.isEmpty()) return false
+        var updated = false
+        context.playlistsDataStore.edit { prefs ->
+            val current = decode(prefs[key])
+            val target = current.firstOrNull { it.id == id } ?: return@edit
+            if (current.any { it.id != id && it.name.equals(clean, ignoreCase = true) }) return@edit
+            prefs[key] = encode(current.map {
+                if (it.id == id) target.copy(name = clean, trackUris = tracks, updatedAt = System.currentTimeMillis())
+                else it
+            })
+            updated = true
+        }
+        return updated
+    }
     suspend fun delete(id: String) {
         context.playlistsDataStore.edit { prefs ->
             prefs[key] = encode(decode(prefs[key]).filterNot { it.id == id })
