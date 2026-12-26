@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
@@ -81,6 +82,7 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var playlistName by rememberSaveable { mutableStateOf("") }
     var selectedPlaylistTracks by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var editingPlaylistId by remember { mutableStateOf<String?>(null) }
 
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         if (it.isNotEmpty()) viewModel.addFiles(it)
@@ -124,6 +126,14 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
                     }
                     IconButton(onClick = { viewModel.playPlaylist(playlist) }) {
                         Icon(Icons.Rounded.PlayArrow, "پخش فهرست", tint = Noor.colors.gold)
+                    }
+                    IconButton(onClick = {
+                        editingPlaylistId = playlist.id
+                        playlistName = playlist.name
+                        selectedPlaylistTracks = playlist.trackUris.toSet()
+                        showCreatePlaylist = true
+                    }) {
+                        Icon(Icons.Rounded.Edit, "ویرایش فهرست", tint = Noor.colors.textMuted)
                     }
                     IconButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
                         Icon(Icons.Rounded.DeleteOutline, "حذف فهرست", tint = Noor.colors.textMuted)
@@ -203,15 +213,15 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
 
     if (showCreatePlaylist) {
         AlertDialog(
-            onDismissRequest = { showCreatePlaylist = false },
-            title = { Text("ساخت فهرست پخش") },
+            onDismissRequest = { showCreatePlaylist = false; editingPlaylistId = null; playlistName = "" },
+            title = { Text(if (editingPlaylistId == null) "ساخت فهرست پخش" else "ویرایش فهرست پخش") },
             text = {
                 Column {
                     Text("آهنگ‌های موردنظرت را انتخاب کن. موارد انتخاب‌شده به این فهرست اضافه می‌شوند.")
                     Column(
                         Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())
                     ) {
-                        visible.forEach { track ->
+                        all.forEach { track ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = track.uri in selectedPlaylistTracks,
@@ -239,15 +249,18 @@ fun PlayerTab(viewModel: NoorViewModel, onSettings: () -> Unit) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.createPlaylist(playlistName, visible.filter { it.uri in selectedPlaylistTracks }.map { it.uri })
+                        val chosen = all.filter { it.uri in selectedPlaylistTracks }.map { it.uri }
+                        editingPlaylistId?.let { viewModel.updatePlaylist(it, playlistName, chosen) }
+                            ?: viewModel.createPlaylist(playlistName, chosen)
                         playlistName = ""
+                        editingPlaylistId = null
                         showCreatePlaylist = false
                     },
-                    enabled = playlistName.isNotBlank() && selectedPlaylistTracks.any { uri -> visible.any { it.uri == uri } }
-                ) { Text("ساخت") }
+                    enabled = playlistName.isNotBlank() && selectedPlaylistTracks.any { uri -> all.any { it.uri == uri } }
+                ) { Text(if (editingPlaylistId == null) "ساخت" else "ذخیره") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreatePlaylist = false }) { Text("انصراف") }
+                TextButton(onClick = { showCreatePlaylist = false; editingPlaylistId = null; playlistName = "" }) { Text("انصراف") }
             },
             containerColor = Noor.colors.surface,
             titleContentColor = Noor.colors.text,
