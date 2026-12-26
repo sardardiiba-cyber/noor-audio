@@ -12,6 +12,7 @@ import ir.noor.audio.catalog.CatalogItem
 import ir.noor.audio.catalog.ContentType
 import ir.noor.audio.core.Format
 import ir.noor.audio.data.LocalTrack
+import ir.noor.audio.data.NoorPlaylist
 import ir.noor.audio.data.Settings
 import ir.noor.audio.data.ThemeChoice
 import ir.noor.audio.download.DownloadKind
@@ -36,6 +37,8 @@ class NoorViewModel(app: Application) : AndroidViewModel(app) {
         noor.library.tracks.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val favorites: StateFlow<Set<String>> =
         noor.library.favorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    val playlists: StateFlow<List<NoorPlaylist>> =
+        noor.playlists.playlists.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val catalog = noor.catalog.state
     val downloads: StateFlow<List<DownloadRecord>> =
         noor.downloads.records.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -82,6 +85,34 @@ class NoorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavorite(mediaId: String) {
         viewModelScope.launch { noor.library.toggleFavorite(mediaId) }
+    }
+
+    fun createPlaylist(name: String, trackUris: List<String>) {
+        viewModelScope.launch {
+            val created = runCatching { noor.playlists.create(name, trackUris) }.getOrDefault(false)
+            message(
+                when {
+                    name.isBlank() -> "نام فهرست را وارد کنید."
+                    trackUris.isEmpty() -> "برای ساخت فهرست، ابتدا فایل صوتی اضافه کنید."
+                    created -> "فهرست پخش ساخته شد."
+                    else -> "این نام قبلاً استفاده شده یا ساخت فهرست ممکن نشد."
+                }
+            )
+        }
+    }
+
+    fun deletePlaylist(id: String) {
+        viewModelScope.launch { noor.playlists.delete(id) }
+    }
+
+    fun playPlaylist(playlist: NoorPlaylist) {
+        val available = tracks.value.orEmpty().associateBy { it.uri }
+        val queue = playlist.trackUris.mapNotNull { available[it]?.toQueueItem() }
+        if (queue.isEmpty()) {
+            message("فایل‌های این فهرست دیگر در کتابخانه موجود نیستند.")
+        } else {
+            player.playQueue(queue, 0)
+        }
     }
 
     fun refreshCatalog(force: Boolean) {
