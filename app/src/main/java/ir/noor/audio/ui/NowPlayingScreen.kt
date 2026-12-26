@@ -192,13 +192,16 @@ private fun Artwork(uri: String, playing: Boolean, modifier: Modifier) {
             .border(1.5.dp, c.gold.copy(alpha = .7f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Medallion(Modifier.fillMaxSize().padding(22.dp), spinning = playing)
-        Image(
-            painterResource(R.drawable.ic_noor_word), null,
-            colorFilter = ColorFilter.tint(c.gold),
-            modifier = Modifier.fillMaxSize(0.34f)
-        )
-        if (uri.isNotBlank()) AsyncImage(uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (uri.isNotBlank()) {
+            AsyncImage(uri, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Medallion(Modifier.fillMaxSize().padding(22.dp), spinning = playing)
+            Image(
+                painterResource(R.drawable.ic_noor_word), null,
+                colorFilter = ColorFilter.tint(c.gold),
+                modifier = Modifier.fillMaxSize(0.34f)
+            )
+        }
     }
 }
 
