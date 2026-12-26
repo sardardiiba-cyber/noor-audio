@@ -196,7 +196,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     /** Rejects files that are obviously not what the catalog promised (e.g. a login page). */
     private fun verify(record: DownloadRecord, part: File) {
-        val head = ByteArray(256)
+        // PDF readers permit the header to appear within the first 1024 bytes.
+        val head = ByteArray(1024)
         val read = part.inputStream().use { it.read(head) }.coerceAtLeast(0)
         if (read == 0) {
             part.delete()
