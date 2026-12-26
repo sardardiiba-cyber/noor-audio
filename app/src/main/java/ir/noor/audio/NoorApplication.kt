@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import ir.noor.audio.catalog.CatalogRepository
 import ir.noor.audio.data.LibraryRepository
+import ir.noor.audio.data.PlaylistsRepository
 import ir.noor.audio.data.SettingsRepository
 import ir.noor.audio.download.DownloadRepository
 import ir.noor.audio.player.PlaybackStore
@@ -18,6 +19,7 @@ class NoorApplication : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val library by lazy { LibraryRepository(this) }
+    val playlists by lazy { PlaylistsRepository(this) }
     val settings by lazy { SettingsRepository(this) }
     val catalog by lazy { CatalogRepository(this) }
     val downloads by lazy { DownloadRepository(this) }
