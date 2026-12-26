@@ -1,45 +1,78 @@
-name: Build NOOR Android APK
+name: Android APK
 
 on:
   push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/android.yml'
+    branches: [main, 'noor/**']
+    paths-ignore: ['**.md', 'admin/**']
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  # Give each commit its own build slot so a stalled older runner
-  # cannot block the latest APK build.
-  group: noor-android-${{ github.sha }}
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Gradle
-        run: |
-          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unit tests and release APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: noor-android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: noor-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish test build
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk noor.apk
+          gh release delete test-latest --yes --cleanup-tag || true
+          gh release create test-latest noor.apk --prerelease --target "$GITHUB_SHA" \
+            --title "NOOR test build $GITHUB_RUN_NUMBER" \
+            --notes "Test build from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Signed with the public test key."
+
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: bash ci/smoke.sh
+
+      - name: Save screenshots and test reports
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          [ -d reports ] || exit 0
+          cp -r app/build/reports/tests reports/unit-tests 2>/dev/null || true
+          cd reports
+          git init -q
+          git checkout -qb ci-reports
+          git add -A
+          git -c user.name=noor-ci -c user.email=ci@users.noreply.github.com commit -qm "Reports for ${GITHUB_SHA::7}, run $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" ci-reports
